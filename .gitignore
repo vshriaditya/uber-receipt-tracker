@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local OAuth secrets and tokens
+credentials.json
+token.json
+
+# Local user data
+tracker.json
+pdfs/*.pdf
+
+# macOS
+.DS_Store
+
+# PyInstaller / packaging output
+build/
+dist/
+*.spec

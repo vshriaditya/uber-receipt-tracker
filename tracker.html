@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Uber Receipt Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&display=swap" rel="stylesheet">
+<style>
+:root,[data-theme="light"]{
+  --bg:#f5f4f0;--surface:#faf9f6;--surface2:#fcfcfa;--offset:#eeecea;
+  --dynamic:#e3e1dc;--border:#d2cfc9;
+  --txt:#26231c;--muted:#78756f;--faint:#b5b4af;
+  --primary:#00666c;--primary-hv:#0a4d53;--primary-hl:#c8d9d7;
+  --success:#3e7320;--success-hv:#2a5a12;--success-hl:#d0dcca;
+  --warn:#8f3f17;--warn-hl:#d9cbc2;
+  --error:#9c2978;--error-hl:#dccad6;
+  --gold:#9e6e00;
+  --on-primary:#fff;
+  --hairline:rgba(38,35,28,.07);
+  --hairline-mid:rgba(38,35,28,.1);
+  --hairline-strong:rgba(38,35,28,.13);
+  --success-line:rgba(62,115,32,.18);
+  --success-line-strong:rgba(62,115,32,.22);
+  --pending-badge-bg:rgba(143,63,23,.12);
+  --filed-badge-bg:rgba(62,115,32,.14);
+  --sh-sm:0 1px 2px rgba(38,35,28,.06);
+  --sh-md:0 4px 14px rgba(38,35,28,.09);
+  --sh-lg:0 14px 36px rgba(38,35,28,.13);
+  --r-sm:.375rem;--r-md:.5rem;--r-lg:.75rem;--r-xl:1rem;--r-full:9999px;
+  --ease:175ms cubic-bezier(.16,1,.3,1);
+  --xs:.75rem;--sm:.875rem;--base:1rem;--lg:1.25rem;
+  --font:'Inter','Helvetica Neue',sans-serif;
+}
+[data-theme="dark"]{
+  --bg:#141311;--surface:#1a1916;--surface2:#1e1d1b;--offset:#1b1a18;
+  --dynamic:#2a2927;--border:#353330;
+  --txt:#cac9c7;--muted:#757370;--faint:#545250;
+  --primary:#4d96a1;--primary-hv:#1f7c88;--primary-hl:#2e3a3a;
+  --success:#68a640;--success-hv:#498f22;--success-hl:#374030;
+  --warn:#b56035;--warn-hl:#514038;
+  --error:#cd5fa4;--error-hl:#483342;--gold:#d09e20;
+  --on-primary:#fff;
+  --hairline:rgba(255,255,255,.07);
+  --hairline-mid:rgba(255,255,255,.1);
+  --hairline-strong:rgba(255,255,255,.15);
+  --success-line:rgba(104,166,64,.2);
+  --success-line-strong:rgba(104,166,64,.26);
+  --pending-badge-bg:rgba(181,96,53,.16);
+  --filed-badge-bg:rgba(104,166,64,.18);
+  --sh-sm:0 1px 3px rgba(0,0,0,.28);--sh-md:0 4px 16px rgba(0,0,0,.38);--sh-lg:0 14px 40px rgba(0,0,0,.48);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{min-height:100dvh;font-family:var(--font);font-size:var(--sm);
+  color:var(--txt);background:var(--bg);line-height:1.55;
+  transition:background var(--ease),color var(--ease)}
+button{cursor:pointer;background:none;border:none;font:inherit;color:inherit;line-height:inherit}
+input,select{font:inherit;color:inherit}
+
+/* ── Layout ── */
+.wrap{max-width:900px;margin:0 auto;padding:2rem 1.25rem 4rem}
+
+/* ── Header ── */
+.hdr{display:flex;align-items:flex-start;justify-content:space-between;
+  margin-bottom:2rem;gap:1rem}
+.logo-row{display:flex;align-items:center;gap:.75rem;color:var(--primary)}
+.logo-text .title{font-size:var(--lg);font-weight:700;color:var(--txt);line-height:1.2}
+.logo-text .sub{font-size:var(--xs);color:var(--muted);margin-top:2px}
+.hdr-actions{display:flex;gap:.375rem;align-items:center;padding-top:2px}
+.icon-btn{width:34px;height:34px;border-radius:var(--r-md);display:flex;align-items:center;
+  justify-content:center;color:var(--muted);transition:background var(--ease),color var(--ease)}
+.icon-btn:hover{background:var(--offset);color:var(--txt)}
+
+/* ── Sync bar ── */
+.sync-card{background:var(--surface);border:1px solid var(--hairline);
+  border-radius:var(--r-lg);padding:1rem 1.25rem;margin-bottom:1.5rem;
+  box-shadow:var(--sh-sm);display:none;flex-wrap:wrap;gap:.75rem;align-items:center}
+.sync-card.visible{display:flex}
+.sync-label{font-size:var(--xs);font-weight:600;color:var(--muted);white-space:nowrap}
+.date-input{padding:.35rem .65rem;border:1px solid var(--border);border-radius:var(--r-md);
+  font-size:var(--xs);background:var(--surface2);color:var(--txt);
+  transition:border-color var(--ease);min-width:130px}
+.date-input:focus{outline:2px solid var(--primary);outline-offset:1px;border-color:transparent}
+.btn-sync{padding:.35rem 1.1rem;border-radius:var(--r-md);font-size:var(--xs);font-weight:600;
+  background:var(--primary);color:var(--on-primary);transition:background var(--ease),opacity var(--ease);white-space:nowrap}
+.btn-sync:hover{background:var(--primary-hv)}
+.btn-sync:disabled{opacity:.5;cursor:not-allowed}
+.sync-status-text{font-size:var(--xs);color:var(--muted);flex:1;min-width:0}
+.log-toggle{font-size:var(--xs);font-weight:600;color:var(--muted);padding:.3rem .5rem;
+  border-radius:var(--r-md);transition:background var(--ease),color var(--ease)}
+.log-toggle:hover{background:var(--offset);color:var(--txt)}
+.sync-log{margin-top:.625rem;padding:.625rem .75rem;background:var(--offset);
+  border-radius:var(--r-md);font-size:.7rem;font-family:monospace;
+  color:var(--muted);max-height:80px;overflow-y:auto;display:none;width:100%;line-height:1.6}
+.sync-log.visible{display:block}
+
+/* ── Stats ── */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.625rem;margin-bottom:1.25rem}
+@media(max-width:500px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat-card{background:var(--surface);border:1px solid var(--hairline);
+  border-radius:var(--r-lg);padding:.875rem 1rem;box-shadow:var(--sh-sm)}
+.stat-lbl{font-size:.65rem;color:var(--muted);text-transform:uppercase;
+  letter-spacing:.06em;font-weight:700;margin-bottom:.25rem}
+.stat-val{font-size:var(--lg);font-weight:700;font-variant-numeric:tabular-nums lining-nums;
+  line-height:1.15;letter-spacing:-.02em}
+.c-blue{color:var(--primary)}.c-green{color:var(--success)}
+.c-orange{color:var(--warn)}.c-gold{color:var(--gold)}
+
+/* ── Progress ── */
+.prog-wrap{margin-bottom:1.25rem}
+.prog-hdr{display:flex;justify-content:space-between;font-size:var(--xs);
+  color:var(--muted);margin-bottom:.375rem}
+.prog-track{height:5px;background:var(--dynamic);border-radius:var(--r-full);overflow:hidden}
+.prog-fill{height:100%;width:0%;background:var(--success);border-radius:var(--r-full);
+  transition:width 420ms cubic-bezier(.16,1,.3,1)}
+
+/* ── Toolbar ── */
+.toolbar{display:flex;gap:.625rem;margin-bottom:1rem;align-items:center;flex-wrap:wrap}
+.filter-tabs{display:flex;gap:.25rem;background:var(--offset);border-radius:var(--r-lg);padding:.25rem}
+.ftab{padding:.3rem .75rem;border-radius:calc(var(--r-lg) - .2rem);font-size:var(--xs);
+  font-weight:600;color:var(--muted);transition:background var(--ease),color var(--ease);white-space:nowrap}
+.ftab:hover{color:var(--txt)}
+.ftab.on{background:var(--surface2);color:var(--txt);box-shadow:var(--sh-sm)}
+.toolbar-right{display:flex;gap:.5rem;align-items:center;margin-left:auto}
+.sort-btn{font-size:var(--xs);color:var(--muted);display:flex;align-items:center;gap:.25rem;
+  padding:.3rem .625rem;border-radius:var(--r-md);transition:background var(--ease),color var(--ease)}
+.sort-btn:hover{background:var(--offset);color:var(--txt)}
+.bulk-sep{width:1px;height:18px;background:var(--border)}
+.btn-ghost{padding:.3rem .75rem;border-radius:var(--r-md);font-size:var(--xs);font-weight:600;
+  color:var(--muted);border:1px solid var(--hairline-mid);transition:all var(--ease)}
+.btn-ghost:hover{background:var(--offset);color:var(--txt)}
+.btn-danger:hover{background:var(--error-hl);color:var(--error)}
+
+/* ── Group label ── */
+.grp-hdr{display:flex;align-items:center;gap:.75rem;padding:.875rem 0 .375rem;margin-top:.875rem}
+.grp-hdr:first-child{margin-top:0}
+.grp-label{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--faint)}
+.grp-line{flex:1;height:1px;background:var(--border)}
+.grp-meta{font-size:.65rem;color:var(--faint)}
+
+/* ── Card ── */
+.card{display:flex;align-items:flex-start;gap:.75rem;background:var(--surface);
+  border:1px solid var(--hairline);border-radius:var(--r-lg);
+  padding:.875rem 1rem .875rem .875rem;box-shadow:var(--sh-sm);
+  transition:all var(--ease);cursor:pointer;user-select:none;position:relative;overflow:hidden;
+  margin-bottom:.375rem}
+.card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:transparent;border-radius:var(--r-lg) 0 0 var(--r-lg);transition:background var(--ease)}
+.card:hover{border-color:var(--hairline-strong);box-shadow:var(--sh-md);transform:translateY(-1px)}
+.card:hover::before{background:var(--primary)}
+.card.done{background:var(--success-hl);border-color:var(--success-line)}
+.card.done::before{background:var(--success)}
+.card.done:hover{filter:brightness(1.02)}
+
+/* checkbox */
+.chk{width:20px;height:20px;min-width:20px;border-radius:.375rem;
+  border:2px solid var(--border);display:flex;align-items:center;justify-content:center;
+  background:var(--surface2);transition:all var(--ease);margin-top:1px}
+.card.done .chk{background:var(--success);border-color:var(--success)}
+.chk-icon{display:none}
+.card.done .chk-icon{display:block}
+
+/* card body */
+.card-body{flex:1;min-width:0}
+.card-name{font-size:var(--sm);font-weight:600;color:var(--txt);line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}
+.card.done .card-name{text-decoration:line-through;color:var(--muted)}
+.card-row1{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:3px}
+.pill{font-size:.7rem;color:var(--muted);display:flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums}
+.sep{color:var(--faint)}
+.badge{font-size:.65rem;padding:1px .5rem;border-radius:var(--r-full);font-weight:700;letter-spacing:.02em}
+.badge.pending{background:var(--pending-badge-bg);color:var(--warn)}
+.badge.filed{background:var(--filed-badge-bg);color:var(--success)}
+.trip-row{display:flex;align-items:center;gap:.375rem;flex-wrap:wrap;font-size:.7rem;color:var(--muted)}
+.route-chip{display:inline-flex;align-items:center;gap:.25rem;min-width:0;max-width:430px}
+.route-label{font-weight:700;color:var(--txt)}
+.addr{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.driver-chip{display:inline-flex;align-items:center;gap:3px;font-size:.65rem;
+  padding:1px .4rem;border-radius:var(--r-full);background:var(--offset);color:var(--muted)}
+
+/* card right */
+.card-right{display:flex;flex-direction:column;align-items:flex-end;gap:.375rem;flex-shrink:0;padding-top:1px}
+.amt{font-size:var(--base);font-weight:700;font-variant-numeric:tabular-nums lining-nums;
+  letter-spacing:-.02em;color:var(--txt);white-space:nowrap}
+.card.done .amt{color:var(--muted)}
+.card-actions{display:flex;gap:.25rem;opacity:1;transition:opacity var(--ease)}
+.action-btn{width:26px;height:26px;border-radius:var(--r-sm);display:flex;align-items:center;
+  justify-content:center;color:var(--faint);transition:all var(--ease)}
+.action-btn:hover.dl{background:var(--primary-hl);color:var(--primary)}
+.action-btn:hover.del{background:var(--error-hl);color:var(--error)}
+.filed-at{font-size:.6rem;color:var(--faint);text-align:right;white-space:nowrap}
+
+/* ── Empty ── */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;
+  padding:4rem 2rem;color:var(--muted)}
+.empty-ico{width:48px;height:48px;background:var(--offset);border-radius:var(--r-xl);
+  display:flex;align-items:center;justify-content:center;margin-bottom:1rem;color:var(--faint)}
+.empty-ttl{font-size:var(--base);font-weight:700;color:var(--txt);margin-bottom:.5rem}
+.empty-body{font-size:var(--sm);max-width:36ch;line-height:1.55}
+
+/* ── Done banner ── */
+.banner{display:none;align-items:center;gap:.75rem;background:var(--success-hl);
+  border:1px solid var(--success-line-strong);border-radius:var(--r-lg);
+  padding:.875rem 1.125rem;margin-bottom:1.25rem}
+.banner.on{display:flex;animation:fadeup .35s ease}
+@keyframes fadeup{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.banner-txt{font-size:var(--sm);font-weight:600;color:var(--success)}
+.banner-icon{color:var(--success);flex-shrink:0}
+
+/* ── Toast ── */
+.toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);
+  background:var(--txt);color:var(--bg);font-size:var(--xs);font-weight:600;
+  padding:.375rem 1.125rem;border-radius:var(--r-full);box-shadow:var(--sh-lg);
+  opacity:0;pointer-events:none;transition:opacity .28s ease;z-index:9999;white-space:nowrap}
+.toast.on{opacity:1}
+
+/* ── Confetti ── */
+@keyframes cf{0%{opacity:1;transform:translateY(-6px) rotate(0deg)}to{opacity:0;transform:translateY(60px) rotate(390deg)}}
+.cf{position:fixed;width:7px;height:7px;border-radius:2px;pointer-events:none;animation:cf .9s ease-in forwards;z-index:10000}
+
+/* ── Tooltip ── */
+[data-tip]{position:relative}
+[data-tip]::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 5px);left:50%;
+  transform:translateX(-50%);background:var(--txt);color:var(--bg);font-size:.65rem;
+  padding:2px .5rem;border-radius:var(--r-sm);white-space:nowrap;
+  opacity:0;pointer-events:none;transition:opacity var(--ease);z-index:100}
+[data-tip]:hover::after{opacity:1}
+
+@media(max-width:480px){
+  .toolbar{flex-direction:column;align-items:flex-start}
+  .toolbar-right{margin-left:0}
+  .card-right{min-width:42px}
+  .amt{font-size:var(--sm)}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="logo-row">
+    <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+      <rect x="4" y="2" width="20" height="28" rx="3.5" fill="currentColor" opacity=".14"/>
+      <rect x="4" y="2" width="20" height="28" rx="3.5" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M9 10h10M9 15h10M9 20h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="27" cy="27" r="7.5" fill="currentColor"/>
+      <path d="M24 27l2.5 2.5 4.5-4.5" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="logo-text">
+      <div class="title">Uber Receipt Tracker</div>
+      <div class="sub">Gmail-synced · read &amp; unread · <span id="sync-ts">never synced</span></div>
+    </div>
+  </div>
+  <div class="hdr-actions">
+    <button class="icon-btn" data-tip="Export CSV" onclick="exportCSV()" aria-label="Export CSV">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    </button>
+    <button class="icon-btn" id="theme-toggle" aria-label="Toggle dark mode">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- SYNC BAR (only in server mode) -->
+<div class="sync-card" id="sync-card">
+  <span class="sync-label">Sync from Gmail since:</span>
+  <input type="date" class="date-input" id="since-input" aria-label="Start date">
+  <button class="btn-sync" id="sync-btn" onclick="doSync()">Sync Gmail</button>
+  <span class="sync-status-text" id="sync-status">Ready — picks up read &amp; unread receipts</span>
+  <button class="log-toggle" id="log-toggle" onclick="toggleLog()" aria-expanded="false">Show log</button>
+  <div class="sync-log" id="sync-log"></div>
+</div>
+
+<!-- ALL-DONE BANNER -->
+<div class="banner" id="banner">
+  <svg class="banner-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+  <span class="banner-txt">All receipts filed! 🎉 Great work.</span>
+</div>
+
+<!-- STATS -->
+<div class="stats">
+  <div class="stat-card"><div class="stat-lbl">Total</div><div class="stat-val c-blue" id="s-total">0</div></div>
+  <div class="stat-card"><div class="stat-lbl">Filed</div><div class="stat-val c-green" id="s-done">0</div></div>
+  <div class="stat-card"><div class="stat-lbl">Remaining</div><div class="stat-val c-orange" id="s-pend">0</div></div>
+  <div class="stat-card"><div class="stat-lbl">Total Amount</div><div class="stat-val c-gold" id="s-amt">—</div></div>
+</div>
+
+<!-- PROGRESS -->
+<div class="prog-wrap">
+  <div class="prog-hdr"><span>Reimbursement progress</span><span id="prog-pct">0%</span></div>
+  <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+</div>
+
+<!-- TOOLBAR -->
+<div class="toolbar">
+  <div class="filter-tabs">
+    <button class="ftab on" onclick="setFilter('all',this)">All</button>
+    <button class="ftab" onclick="setFilter('pending',this)">Pending</button>
+    <button class="ftab" onclick="setFilter('filed',this)">Filed</button>
+  </div>
+  <div class="toolbar-right">
+    <button class="sort-btn" onclick="toggleSort()" id="sort-btn">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+      <span id="sort-txt">Date ↑</span>
+    </button>
+    <div class="bulk-sep"></div>
+    <button class="btn-ghost" onclick="markAll(true)">Mark all filed</button>
+    <button class="btn-ghost" onclick="markAll(false)">Clear all</button>
+    <button class="btn-ghost" onclick="removeFiled()">Remove filed</button>
+    <button class="btn-ghost btn-danger" onclick="clearHistory()">Clear history</button>
+  </div>
+</div>
+
+<!-- LIST -->
+<div id="list"></div>
+
+</div><!-- /wrap -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Config ────────────────────────────────────────────
+const IS_SERVER = location.hostname === '127.0.0.1';
+
+let receipts = [], filter = 'all', sortAsc = true;
+
+// ── Theme ─────────────────────────────────────────────
+const root = document.documentElement;
+let theme = matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
+root.setAttribute('data-theme', theme);
+updateThemeIcon();
+document.getElementById('theme-toggle').addEventListener('click', () => {
+  theme = theme === 'dark' ? 'light' : 'dark';
+  root.setAttribute('data-theme', theme);
+  updateThemeIcon();
+});
+function updateThemeIcon() {
+  document.getElementById('theme-toggle').innerHTML = theme === 'dark'
+    ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>`
+    : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+}
+
+// ── Init ──────────────────────────────────────────────
+async function init() {
+  if (IS_SERVER) {
+    document.getElementById('sync-card').classList.add('visible');
+    // Default: 90 days back
+    const d = new Date(); d.setDate(d.getDate() - 90);
+    document.getElementById('since-input').value = d.toISOString().slice(0, 10);
+    await loadFromServer();
+  }
+}
+
+async function loadFromServer() {
+  try {
+    const r   = await fetch('/tracker.json');
+    const data = await r.json();
+    receipts  = data.receipts || [];
+    if (data.last_sync) {
+      const dt = new Date(data.last_sync);
+      document.getElementById('sync-ts').textContent =
+        'last synced ' + dt.toLocaleDateString('en-US', {month:'short',day:'numeric'})
+        + ' at ' + dt.toLocaleTimeString('en-US', {hour:'2-digit',minute:'2-digit'});
+    } else {
+      document.getElementById('sync-ts').textContent = 'never synced';
+    }
+  } catch {
+    receipts = [];
+  }
+  sortReceipts(); render();
+}
+
+// ── Sync ──────────────────────────────────────────────
+async function doSync() {
+  const dateVal = document.getElementById('since-input').value;
+  if (!dateVal) { toast('Pick a start date first'); return; }
+  const since   = dateVal.replace(/-/g, '/');  // → YYYY/MM/DD
+  const btn     = document.getElementById('sync-btn');
+  const status  = document.getElementById('sync-status');
+  const logEl   = document.getElementById('sync-log');
+
+  btn.disabled  = true;
+  btn.textContent = 'Syncing…';
+  status.textContent = 'Connecting to Gmail…';
+  logEl.innerHTML = '';
+  setLogVisible(true);
+
+  try {
+    const r    = await fetch(`/sync?since=${encodeURIComponent(since)}`);
+    const data = await r.json();
+    (data.log || []).forEach(line => {
+      const p = document.createElement('div'); p.textContent = line;
+      logEl.appendChild(p); logEl.scrollTop = logEl.scrollHeight;
+    });
+    if (data.ok) {
+      await loadFromServer();
+      status.textContent = `✅ Synced — ${receipts.length} receipt(s) total`;
+    } else {
+      status.textContent = '❌ Sync failed — check terminal output';
+    }
+  } catch (e) {
+    status.textContent = '❌ Cannot reach local server — is app.py running?';
+  }
+  btn.disabled = false; btn.textContent = 'Sync Gmail';
+}
+
+function setLogVisible(visible) {
+  const logEl = document.getElementById('sync-log');
+  const toggle = document.getElementById('log-toggle');
+  logEl.classList.toggle('visible', visible);
+  toggle.textContent = visible ? 'Hide log' : 'Show log';
+  toggle.setAttribute('aria-expanded', String(visible));
+}
+
+function toggleLog() {
+  const logEl = document.getElementById('sync-log');
+  setLogVisible(!logEl.classList.contains('visible'));
+}
+
+// ── Persist state ─────────────────────────────────────
+async function persist(replace = false) {
+  if (!IS_SERVER) return;
+  try {
+    await fetch('/save', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        replace,
+        receipts: receipts.map(r => ({id: r.id, done: r.done, filed_at: r.filed_at}))
+      })
+    });
+  } catch {}
+}
+
+// ── Actions ───────────────────────────────────────────
+function toggle(id, ev) {
+  const r = receipts.find(x => x.id === id);
+  if (!r) return;
+  r.done = !r.done;
+  r.filed_at = r.done ? new Date().toISOString() : null;
+  if (r.done) confetti(ev);
+  persist(); render();
+}
+
+function remove(id, ev) {
+  ev.stopPropagation();
+  receipts = receipts.filter(x => x.id !== id);
+  persist(true); render();
+}
+
+function downloadPDF(id, ev) {
+  ev.stopPropagation();
+  const r = receipts.find(x => x.id === id);
+  if (!r) return;
+  if (r.pdf_url) {
+    window.open(r.pdf_url, '_blank');
+  } else if (IS_SERVER && r.pdf_local) {
+    window.open(`/pdfs/${encodeURIComponent(r.name)}`, '_blank');
+  } else {
+    toast('No original Uber PDF link is available for this receipt');
+  }
+}
+
+function markAll(done) {
+  const ts = new Date().toISOString();
+  receipts.forEach(r => { r.done = done; r.filed_at = done ? ts : null; });
+  if (done) confetti(null, true);
+  persist(); render();
+}
+
+function removeFiled() {
+  receipts = receipts.filter(r => !r.done);
+  persist(true); render();
+}
+
+async function clearHistory() {
+  if (!IS_SERVER) return;
+  const ok = confirm(
+    'Clear all tracker history and cached PDFs?\n\n'
+    + 'You can re-run Sync Gmail afterward to rebuild the list.'
+  );
+  if (!ok) return;
+
+  try {
+    const response = await fetch('/clear', {method: 'POST'});
+    const data = await response.json();
+    if (!data.ok) throw new Error(data.error || 'Clear failed');
+    receipts = [];
+    document.getElementById('sync-ts').textContent = 'never synced';
+    document.getElementById('sync-status').textContent =
+      'History cleared — choose a date and sync again';
+    render();
+    toast('Tracker history cleared');
+  } catch {
+    toast('Could not clear tracker history');
+  }
+}
+
+function setFilter(f, btn) {
+  filter = f;
+  document.querySelectorAll('.ftab').forEach(t => t.classList.remove('on'));
+  btn.classList.add('on'); render();
+}
+
+function toggleSort() {
+  sortAsc = !sortAsc;
+  document.getElementById('sort-txt').textContent = sortAsc ? 'Date ↑' : 'Date ↓';
+  sortReceipts(); render();
+}
+
+function sortReceipts() {
+  receipts.sort((a, b) => {
+    const ad = (!a.date || a.date === '—') ? '9999' : a.date;
+    const bd = (!b.date || b.date === '—') ? '9999' : b.date;
+    return sortAsc ? ad.localeCompare(bd) : bd.localeCompare(ad);
+  });
+}
+
+// ── Render ────────────────────────────────────────────
+function render() {
+  const total = receipts.length;
+  const done  = receipts.filter(r => r.done).length;
+  const pend  = total - done;
+  const pct   = total ? Math.round(done / total * 100) : 0;
+  const amts  = receipts.filter(r => r.amount != null);
+  const sum   = amts.length ? '$' + amts.reduce((s, r) => s + r.amount, 0).toFixed(2) : '—';
+
+  document.getElementById('s-total').textContent = total;
+  document.getElementById('s-done').textContent  = done;
+  document.getElementById('s-pend').textContent  = pend;
+  document.getElementById('s-amt').textContent   = sum;
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-pct').textContent  = pct + '%';
+  total > 0 && done === total
+    ? document.getElementById('banner').classList.add('on')
+    : document.getElementById('banner').classList.remove('on');
+
+  const vis = filter === 'all'    ? receipts
+    : filter === 'filed'  ? receipts.filter(r =>  r.done)
+    :                        receipts.filter(r => !r.done);
+
+  const listEl = document.getElementById('list');
+  if (total === 0) {
+    listEl.innerHTML = `<div class="empty">
+      <div class="empty-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M9 9h6M9 13h4"/></svg></div>
+      <div class="empty-ttl">No receipts yet</div>
+      <div class="empty-body">Enter a start date above and click "Sync Gmail" — receipts will appear here automatically.</div>
+    </div>`; return;
+  }
+  if (vis.length === 0) {
+    listEl.innerHTML = `<div class="empty">
+      <div class="empty-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+      <div class="empty-ttl">No ${filter} receipts</div>
+      <div class="empty-body">Switch the filter above to see other receipts.</div>
+    </div>`; return;
+  }
+
+  // Group by month
+  const groups = {};
+  vis.forEach(r => {
+    let key = 'Unknown Date';
+    if (r.date && r.date !== '—') {
+      try {
+        const [y, m] = r.date.split('-').map(Number);
+        key = new Date(y, m - 1, 1).toLocaleDateString('en-US', {month: 'long', year: 'numeric'});
+      } catch {}
+    }
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(r);
+  });
+
+  let html = '';
+  for (const [month, items] of Object.entries(groups)) {
+    const grpTotal  = items.reduce((s, r) => s + (r.amount || 0), 0);
+    const grpFiled  = items.filter(r => r.done).length;
+    html += `
+      <div class="grp-hdr">
+        <span class="grp-label">${esc(month)}</span>
+        <span class="grp-line"></span>
+        <span class="grp-meta">${grpFiled}/${items.length} filed · $${grpTotal.toFixed(2)}</span>
+      </div>`;
+    items.forEach(r => {
+      const amt      = r.amount != null ? '$' + r.amount.toFixed(2) : '—';
+      const hasPDF   = Boolean(r.pdf_local || r.pdf_url);
+      const filedAt  = r.filed_at
+        ? new Date(r.filed_at).toLocaleDateString('en-US', {month:'short', day:'numeric'})
+        : '';
+      html += `
+        <div class="card${r.done ? ' done' : ''}"
+          onclick="toggle(${r.id}, event)"
+          role="checkbox" aria-checked="${r.done}" tabindex="0"
+          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggle(${r.id},event)}">
+          <div class="chk">
+            <svg class="chk-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <div class="card-body">
+            <div class="card-name" title="${esc(r.name)}">${esc(r.name)}</div>
+            <div class="card-row1">
+              ${r.date && r.date !== '—' ? `<span class="pill">${esc(fmtDate(r.date))}</span>` : ''}
+              ${r.time && r.time !== '—' ? `<span class="pill sep">·</span><span class="pill">${esc(r.time)}</span>` : ''}
+              ${r.trip_info ? `<span class="pill sep">·</span><span class="pill">${esc(r.trip_info)}</span>` : ''}
+              <span class="badge ${r.done ? 'filed' : 'pending'}">${r.done ? '✓ Filed' : 'Pending'}</span>
+            </div>
+            ${r.pickup || r.driver ? `
+            <div class="trip-row">
+              ${r.pickup ? `<span class="route-chip" title="${esc(r.pickup)}"><span aria-hidden="true">📍</span><span class="route-label">Pickup location</span><span class="addr">${esc(r.pickup)}</span></span>` : ''}
+              ${r.driver  ? `<span class="driver-chip">🚗 ${esc(r.driver)}</span>` : ''}
+            </div>` : ''}
+          </div>
+          <div class="card-right">
+            <div class="amt">${esc(amt)}</div>
+            <div class="card-actions">
+              ${hasPDF ? `<button class="action-btn dl" onclick="downloadPDF(${r.id},event)" data-tip="Download PDF" aria-label="Download PDF">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </button>` : ''}
+              <button class="action-btn del" onclick="remove(${r.id},event)" data-tip="Remove" aria-label="Remove">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+              </button>
+            </div>
+            ${filedAt ? `<div class="filed-at">Filed ${esc(filedAt)}</div>` : ''}
+          </div>
+        </div>`;
+    });
+  }
+  listEl.innerHTML = html;
+}
+
+// ── Helpers ───────────────────────────────────────────
+function fmtDate(iso) {
+  if (!iso || iso === '—') return '—';
+  try {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'});
+  } catch { return iso; }
+}
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function exportCSV() {
+  if (!receipts.length) { toast('Nothing to export'); return; }
+  const rows = [['Filename','Date','Time','Amount','Pickup','Dropoff','Driver','Trip Info','Trip ID','Status','Filed On']];
+  receipts.forEach(r => rows.push([
+    r.name, r.date, r.time,
+    r.amount != null ? '$' + r.amount.toFixed(2) : '—',
+    r.pickup || '—', r.dropoff || '—', r.driver || '—',
+    r.trip_info || '—', r.trip_id || '—',
+    r.done ? 'Filed' : 'Pending',
+    r.filed_at ? new Date(r.filed_at).toLocaleDateString() : '—',
+  ]));
+  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a   = document.createElement('a');
+  a.href    = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
+  a.download = `uber-receipts-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  toast('CSV exported');
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 2600);
+}
+
+function confetti(ev, burst) {
+  const style = getComputedStyle(document.documentElement);
+  const cols = [
+    style.getPropertyValue('--primary'),
+    style.getPropertyValue('--success'),
+    style.getPropertyValue('--gold'),
+    style.getPropertyValue('--error'),
+    style.getPropertyValue('--warn'),
+  ].map(c => c.trim());
+  const n    = burst ? 30 : 8;
+  const cx   = ev ? ev.clientX : innerWidth / 2;
+  const cy   = ev ? ev.clientY : innerHeight / 3;
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement('div'); el.className = 'cf';
+    el.style.cssText = `left:${cx+(Math.random()-.5)*72}px;top:${cy}px;`
+      + `background:${cols[Math.floor(Math.random()*cols.length)]};`
+      + `animation-delay:${Math.random()*260}ms;`
+      + `border-radius:${Math.random()>.5?'50%':'2px'}`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1400);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
